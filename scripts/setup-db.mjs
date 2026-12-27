@@ -1,0 +1,10 @@
+import { neon } from '@neondatabase/serverless';
+import { readFile } from 'node:fs/promises';
+if (!process.env.DATABASE_URL) throw new Error('Set DATABASE_URL in .env.local first.');
+const sql = neon(process.env.DATABASE_URL);
+const existing = await sql`SELECT to_regclass('public.restaurants') AS restaurants, to_regclass('public.reviews') AS reviews`;
+if (existing[0].restaurants || existing[0].reviews) throw new Error('Tables already exist. Setup stopped to avoid overwriting data.');
+const statements = (await Promise.all(['schema.sql','seed.sql'].map(f=>readFile(new URL('../db/'+f,import.meta.url),'utf8')))).join('\n').split(';').map(s=>s.trim()).filter(Boolean);
+await sql.transaction(statements.map(statement=>sql.query(statement)));
+console.table(await sql`SELECT * FROM restaurants`);
+console.table(await sql`SELECT * FROM reviews ORDER BY created_at`);
