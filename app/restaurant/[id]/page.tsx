@@ -1,16 +1,22 @@
 "use client";
 import { useEffect,useState } from "react";
 import { useParams } from "next/navigation";
+import Image from "next/image";
 import Link from "next/link";
 import type { Restaurant,Review } from "@/lib/contracts";
 
+function RatingStars({rating}:{rating:number}){
+  return <span className="rating-stars" aria-label={rating+" out of five stars"}>
+    {[1,2,3,4,5].map(n=><span key={n} aria-hidden="true" className={n>rating?"star-empty":""}>★</span>)}
+  </span>;
+}
 function ReviewCard({review,featured=false}:{review:Review;featured?:boolean}) {
-  return <article className={featured?"rounded-xl border border-[#e5d6c8] bg-[#f5eee6] p-5":"border-b border-[#e7e2db] py-5"}>
+  return <article className={featured?"featured-review":"review-row"}>
     <div className="flex items-center justify-between gap-3">
-      <span className="font-semibold text-[#9b402d]" aria-label={review.rating+" out of five stars"}>{review.rating} / 5 <span aria-hidden="true">★</span></span>
-      <time className="text-xs text-[#746e64]" dateTime={review.createdAt}>{new Intl.DateTimeFormat("en-IN",{dateStyle:"medium"}).format(new Date(review.createdAt))}</time>
+      <div className="flex items-center gap-2"><RatingStars rating={review.rating}/><span className="text-xs font-bold">{review.rating}/5</span></div>
+      <time className="review-date" dateTime={review.createdAt}>{new Intl.DateTimeFormat("en-IN",{dateStyle:"medium"}).format(new Date(review.createdAt))}</time>
     </div>
-    <p className="mt-3 break-words text-[16px] leading-relaxed">{review.comment}</p>
+    <p className={featured?"featured-copy":"review-copy"}>{review.comment}</p>
   </article>;
 }
 export default function RestaurantPage(){
@@ -25,26 +31,32 @@ export default function RestaurantPage(){
     }).catch(e=>{if(active)setError(e.message||"Something went wrong.");});
     return ()=>{active=false};
   },[id]);
-  if(error)return <p role="alert" className="rounded-lg border border-[#e5d6c8] p-4">{error}</p>;
-  if(!restaurant)return <p role="status" className="text-[#746e64]">Loading restaurant…</p>;
+  if(error)return <p role="alert" className="error-box">{error}</p>;
+  if(!restaurant)return <p role="status" className="loading-box">Loading restaurant…</p>;
   return <div>
-    <header className="border-b border-[#e7e2db] pb-7">
-      <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">{restaurant.name}</h1>
-      <p className="mt-2 text-sm text-[#746e64]">{restaurant.cuisine} · {restaurant.area}</p>
+    <header>
+      <div className="hero-photo mb-6"><Image src="/burrito-hero.webp" alt="Illustrative paneer burrito served on an ivory plate" fill sizes="(max-width: 640px) 100vw, 592px" priority unoptimized/></div>
+      <h1 className="restaurant-title">{restaurant.name}</h1>
+      <p className="restaurant-meta"><span>{restaurant.cuisine}</span><span className="meta-dot" aria-hidden="true"/><span>{restaurant.area}</span></p>
     </header>
-    <section className="flex items-baseline gap-3 py-8" aria-label="Restaurant rating">
-      <span className="text-[66px] font-semibold leading-none tracking-tight">{restaurant.averageRating??"—"}</span>
-      {restaurant.averageRating!==null&&<span className="text-3xl text-[#ad492f]" aria-hidden="true">★</span>}
-      <span className="text-sm text-[#746e64]">{restaurant.totalReviews} {restaurant.totalReviews===1?"review":"reviews"}</span>
+    <section className="rating-summary" aria-label="Restaurant rating">
+      <div className="flex items-center gap-3">
+        <span className="rating-number">{restaurant.averageRating??"—"}</span>
+        {restaurant.averageRating!==null&&<span className="rating-star" aria-hidden="true">★</span>}
+      </div>
+      <div className="text-right">
+        <p className="text-sm font-bold">Overall rating</p>
+        <p className="rating-label">{restaurant.totalReviews} {restaurant.totalReviews===1?"review":"reviews"}</p>
+      </div>
     </section>
-    {restaurant.latestReview ? <section>
-      <h2 className="mb-3 text-sm font-semibold">Latest review</h2>
+    {restaurant.latestReview ? <section className="mt-7">
+      <h2 className="section-title mb-3">Latest review</h2>
       <ReviewCard featured review={restaurant.latestReview}/>
-    </section>:<p className="rounded-lg border border-[#e5d6c8] p-5 leading-relaxed text-[#746e64]">No reviews yet. Be the first to share your experience.</p>}
-    {restaurant.reviews.length>0&&<section className="mt-8">
-      <h2 className="text-sm font-semibold">Older reviews</h2>
+    </section>:<p className="featured-review mt-7 text-sm leading-relaxed text-[#716f65]">No reviews yet. Be the first to share your experience.</p>}
+    {restaurant.reviews.length>0&&<section className="mt-7">
+      <h2 className="section-title">Older reviews</h2>
       {restaurant.reviews.map(review=><ReviewCard key={review.id} review={review}/>)}
     </section>}
-    <Link href={"/review/"+encodeURIComponent(id)} className="mt-8 inline-flex w-full items-center justify-center rounded-lg bg-[#a9432c] px-6 py-3.5 text-sm font-semibold text-white hover:bg-[#8e3824]">Write a review</Link>
+    <Link href={"/review/"+encodeURIComponent(id)} className="primary-button mt-8">Write a review <span aria-hidden="true">→</span></Link>
   </div>
 }
